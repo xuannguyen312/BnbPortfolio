@@ -1,0 +1,1524 @@
+{
+	"info": {
+		"_postman_id": "872862b4-2461-4a5e-b575-59b6e83f8d21",
+		"name": "CyberBnB - API Test Suite",
+		"description": "API tests for the CyberBnB booking site (https://demo5.cybersoft.edu.vn).\n\nHow to run: import this collection and the environment file \"CyberBnB - QA\" into Postman, select the environment, then Run collection in the default order (requests share data: user, token, room, booking).\n\nTest case IDs match the file CyberBnB_API_Test_Cases.xlsx.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "01_Register",
+			"item": [
+				{
+					"name": "AUTH_01 - Register a new user with valid data",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Create unique test data for this run",
+									"const ts = Date.now();",
+									"pm.environment.set(\"userName\", \"QA API \" + ts);",
+									"pm.environment.set(\"userEmail\", \"qa.api.\" + ts + \"@example.com\");",
+									"pm.environment.set(\"userPhone\", \"09\" + String(ts).slice(-8));",
+									"pm.environment.set(\"userBirthday\", \"1995-05-10T00:00:00.000Z\");",
+									"pm.environment.set(\"userGender\", \"true\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Returned fields match the request\", () => {",
+									"  const u = res.content;",
+									"  pm.expect(u.name).to.eql(pm.environment.get(\"userName\"));",
+									"  pm.expect(u.email).to.eql(pm.environment.get(\"userEmail\"));",
+									"  pm.expect(u.phone).to.eql(pm.environment.get(\"userPhone\"));",
+									"  pm.expect(String(u.gender)).to.eql(pm.environment.get(\"userGender\"));",
+									"});",
+									"pm.test(\"New user has role USER\", () => pm.expect(res.content.role).to.eql(\"USER\"));",
+									"pm.test(\"Response schema is correct\", () => {",
+									"  pm.expect(res).to.have.jsonSchema({type:\"object\", required:[\"statusCode\",\"content\",\"dateTime\"],",
+									"    properties:{statusCode:{type:\"integer\"}, content:{type:\"object\",",
+									"      required:[\"id\",\"name\",\"email\",\"phone\",\"birthday\",\"gender\",\"role\"],",
+									"      properties:{id:{type:\"integer\"}, name:{type:\"string\"}, email:{type:\"string\"}, gender:{type:\"boolean\"}, role:{type:\"string\"}}}}});",
+									"});",
+									"pm.environment.set(\"userId\", res.content.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signup",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signup"
+							]
+						},
+						"description": "**AUTH_01** – Happy path: a new user can sign up.\n\nExpected: 200 OK. Response returns the same name, email, phone, gender; role = USER; schema is correct.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"{{userName}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{defaultPassword}}\",\n  \"phone\": \"{{userPhone}}\",\n  \"birthday\": \"{{userBirthday}}\",\n  \"gender\": {{userGender}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AUTH_02 - Register with an email that already exists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+									"const res = pm.response.json();",
+									"pm.test(\"Message says the email already exists\", () => pm.expect(res.content).to.eql(\"Email đã tồn tại !\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signup",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signup"
+							]
+						},
+						"description": "**AUTH_02** – The same email cannot be registered twice.\n\nExpected: 400 Bad Request. content = \"Email đã tồn tại !\"",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"{{userName}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{defaultPassword}}\",\n  \"phone\": \"{{userPhone}}\",\n  \"birthday\": \"{{userBirthday}}\",\n  \"gender\": {{userGender}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AUTH_03 - Register with an invalid email format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signup",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signup"
+							]
+						},
+						"description": "**AUTH_03** – The API must reject an email without @domain.\n\nExpected: 400 Bad Request. The account is not created.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"QA Invalid Email\",\n  \"email\": \"qa.api.invalid-{{$timestamp}}\",\n  \"password\": \"{{defaultPassword}}\",\n  \"phone\": \"0901234567\",\n  \"birthday\": \"1995-05-10T00:00:00.000Z\",\n  \"gender\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AUTH_04 - Register with all required fields empty",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signup",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signup"
+							]
+						},
+						"description": "**AUTH_04** – Required fields must be checked by the API, not only by the web form.\n\nExpected: 400 Bad Request. The account is not created.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"\",\n  \"email\": \"\",\n  \"password\": \"\",\n  \"phone\": \"\",\n  \"birthday\": \"\",\n  \"gender\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "02_Sign_in",
+			"item": [
+				{
+					"name": "AUTH_05 - Sign in with a valid email and password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }  // stop the run: later requests need the token",
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Response has a token\", () => pm.expect(res.content.token).to.be.a(\"string\").and.not.empty);",
+									"pm.test(\"Returned user is the one who signed in\", () => pm.expect(res.content.user.email).to.eql(pm.environment.get(\"userEmail\")));",
+									"pm.environment.set(\"token\", res.content.token);",
+									"pm.environment.set(\"userId\", res.content.user.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signin",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signin"
+							]
+						},
+						"description": "**AUTH_05** – Happy path: a registered user gets a token.\n\nExpected: 200 OK. content.token is returned; content.user.email = the email used.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{defaultPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AUTH_06 - Sign in with a wrong password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+									"const res = pm.response.json();",
+									"pm.test(\"No token is returned\", () => pm.expect(JSON.stringify(res.content || \"\")).to.not.include(\"token\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signin",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signin"
+							]
+						},
+						"description": "**AUTH_06** – A wrong password must not log the user in.\n\nExpected: 400 Bad Request. No token.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"wrong-pass-1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AUTH_07 - Sign in with an email that is not registered",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/signin",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"signin"
+							]
+						},
+						"description": "**AUTH_07** – Unknown email must not log in.\n\nExpected: 400 Bad Request. No token.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"qa.api.nobody.{{$timestamp}}@example.com\",\n  \"password\": \"{{defaultPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "03_Location",
+			"item": [
+				{
+					"name": "LOC_01 - Get locations with paging",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Page returns at most 8 locations\", () => {",
+									"  pm.expect(res.content.data).to.be.an(\"array\").and.not.empty;",
+									"  pm.expect(res.content.data.length).to.be.at.most(8);",
+									"});",
+									"pm.test(\"Each location has id, tenViTri, tinhThanh, quocGia\", () => {",
+									"  res.content.data.forEach(l => pm.expect(l).to.include.keys(\"id\",\"tenViTri\",\"tinhThanh\",\"quocGia\"));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/vi-tri/phan-trang-tim-kiem?pageIndex=1&pageSize=8",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"vi-tri",
+								"phan-trang-tim-kiem"
+							],
+							"query": [
+								{
+									"key": "pageIndex",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "8"
+								}
+							]
+						},
+						"description": "**LOC_01** – Home page search box uses this list of locations.\n\nExpected: 200 OK. content.data has 1–8 locations; each has id, tenViTri, tinhThanh, quocGia."
+					},
+					"response": []
+				},
+				{
+					"name": "LOC_02 - Get a location by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Returned location has the requested ID\", () => pm.expect(res.content.id).to.eql(Number(pm.environment.get(\"locationId\"))));",
+									"pm.test(\"Location name is not empty\", () => pm.expect(res.content.tenViTri).to.be.a(\"string\").and.not.empty);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/vi-tri/{{locationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"vi-tri",
+								"{{locationId}}"
+							]
+						},
+						"description": "**LOC_02** – Location details by ID.\n\nExpected: 200 OK. content.id = 3 and tenViTri is filled."
+					},
+					"response": []
+				},
+				{
+					"name": "LOC_03 - Get a location that does not exist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/vi-tri/999999",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"vi-tri",
+								"999999"
+							]
+						},
+						"description": "**LOC_03** – Unknown ID returns 404.\n\nExpected: 404 Not Found. message = \"Không tìm thấy tài nguyên!\""
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "04_Room",
+			"item": [
+				{
+					"name": "ROOM_01 - Get rooms by location",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"At least one room is returned\", () => pm.expect(res.content).to.be.an(\"array\").and.not.empty);",
+									"pm.test(\"Every room belongs to the requested location\", () => {",
+									"  res.content.forEach(r => pm.expect(r.maViTri).to.eql(Number(pm.environment.get(\"locationId\"))));",
+									"});",
+									"// Save the first room for the booking and review tests",
+									"pm.environment.set(\"roomId\", res.content[0].id);",
+									"pm.environment.set(\"roomMaxGuests\", res.content[0].khach);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/phong-thue/lay-phong-theo-vi-tri?maViTri={{locationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"phong-thue",
+								"lay-phong-theo-vi-tri"
+							],
+							"query": [
+								{
+									"key": "maViTri",
+									"value": "{{locationId}}"
+								}
+							]
+						},
+						"description": "**ROOM_01** – Search result page: rooms in the chosen location.\n\nExpected: 200 OK. List is not empty; every room has maViTri = locationId."
+					},
+					"response": []
+				},
+				{
+					"name": "ROOM_02 - Get room details by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Returned room has the requested ID\", () => pm.expect(res.content.id).to.eql(Number(pm.environment.get(\"roomId\"))));",
+									"pm.test(\"Price and max guests are greater than 0\", () => {",
+									"  pm.expect(res.content.giaTien).to.be.above(0);",
+									"  pm.expect(res.content.khach).to.be.above(0);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/phong-thue/{{roomId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"phong-thue",
+								"{{roomId}}"
+							]
+						},
+						"description": "**ROOM_02** – Room detail page.\n\nExpected: 200 OK. content.id = roomId; giaTien > 0; khach > 0."
+					},
+					"response": []
+				},
+				{
+					"name": "ROOM_03 - Get a room that does not exist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/phong-thue/999999",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"phong-thue",
+								"999999"
+							]
+						},
+						"description": "**ROOM_03** – Unknown room ID returns 404.\n\nExpected: 404 Not Found."
+					},
+					"response": []
+				},
+				{
+					"name": "ROOM_04 - Call the API without the TokenCybersoft header",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/phong-thue/{{roomId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"phong-thue",
+								"{{roomId}}"
+							]
+						},
+						"description": "**ROOM_04** – Every request needs the TokenCybersoft header.\n\nExpected: 403 Forbidden. message = \"Người dùng không có quyền truy cập!\""
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "05_Booking",
+			"item": [
+				{
+					"name": "BOOK_01 - Book a room with valid dates and guests",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Pick 2 nights far in the future so the dates are free",
+									"const start = new Date(); start.setUTCDate(start.getUTCDate() + 300 + Math.floor(Math.random() * 300));",
+									"const end = new Date(start); end.setUTCDate(end.getUTCDate() + 2);",
+									"const fmt = d => d.toISOString().slice(0, 10) + \"T00:00:00\";",
+									"pm.environment.set(\"checkIn\", fmt(start));",
+									"pm.environment.set(\"checkOut\", fmt(end));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+									"const res = pm.response.json();",
+									"pm.test(\"Message is 'Thêm mới thành công!'\", () => pm.expect(res.message).to.eql(\"Thêm mới thành công!\"));",
+									"pm.test(\"Booking is saved with the same room, dates, guests and user\", () => {",
+									"  const b = res.content;",
+									"  pm.expect(b.maPhong).to.eql(Number(pm.environment.get(\"roomId\")));",
+									"  pm.expect(b.ngayDen).to.eql(pm.environment.get(\"checkIn\"));",
+									"  pm.expect(b.ngayDi).to.eql(pm.environment.get(\"checkOut\"));",
+									"  pm.expect(b.soLuongKhach).to.eql(1);",
+									"  pm.expect(b.maNguoiDung).to.eql(Number(pm.environment.get(\"userId\")));",
+									"});",
+									"pm.environment.set(\"bookingId\", res.content.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong"
+							]
+						},
+						"description": "**BOOK_01** – Happy path: a signed-in user books a room.\n\nExpected: 201 Created. message = \"Thêm mới thành công!\"; saved room, dates, guests and user match the request.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maPhong\": {{roomId}},\n  \"ngayDen\": \"{{checkIn}}\",\n  \"ngayDi\": \"{{checkOut}}\",\n  \"soLuongKhach\": 1,\n  \"maNguoiDung\": {{userId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_02 - Get booking details by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Returned booking has the requested ID\", () => pm.expect(res.content.id).to.eql(Number(pm.environment.get(\"bookingId\"))));",
+									"pm.test(\"Dates are the ones booked\", () => {",
+									"  pm.expect(res.content.ngayDen).to.eql(pm.environment.get(\"checkIn\"));",
+									"  pm.expect(res.content.ngayDi).to.eql(pm.environment.get(\"checkOut\"));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong",
+								"{{bookingId}}"
+							]
+						},
+						"description": "**BOOK_02** – Booking detail.\n\nExpected: 200 OK. Same ID and dates as BOOK_01."
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_03 - Get the booking list of the signed-in user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"List contains the new booking\", () => {",
+									"  const ids = res.content.map(b => b.id);",
+									"  pm.expect(ids).to.include(Number(pm.environment.get(\"bookingId\")));",
+									"});",
+									"pm.test(\"All bookings belong to this user\", () => {",
+									"  res.content.forEach(b => pm.expect(b.maNguoiDung).to.eql(Number(pm.environment.get(\"userId\"))));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong/lay-theo-nguoi-dung/{{userId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong",
+								"lay-theo-nguoi-dung",
+								"{{userId}}"
+							]
+						},
+						"description": "**BOOK_03** – Profile page: \"My bookings\".\n\nExpected: 200 OK. List contains bookingId; every item has maNguoiDung = userId."
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_04 - Book with check-out date before check-in date",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+									"const res = pm.response.json();",
+									"// Clean up: if the API wrongly created a booking, delete it so test data does not pile up",
+									"if ([200,201].includes(pm.response.code) && res.content && res.content.id) {",
+									"  pm.sendRequest({url: pm.environment.get(\"baseUrl\") + \"/api/dat-phong/\" + res.content.id, method: \"DELETE\",",
+									"    header: {TokenCybersoft: pm.environment.get(\"tokenCybersoft\"), token: pm.environment.get(\"token\")}});",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong"
+							]
+						},
+						"description": "**BOOK_04** – Check-out must be after check-in.\n\nExpected: 400 Bad Request. Booking is not created.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maPhong\": {{roomId}},\n  \"ngayDen\": \"{{checkOut}}\",\n  \"ngayDi\": \"{{checkIn}}\",\n  \"soLuongKhach\": 1,\n  \"maNguoiDung\": {{userId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_05 - Book a room for dates that are already booked",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+									"const res = pm.response.json();",
+									"// Clean up: if the API wrongly created a booking, delete it so test data does not pile up",
+									"if ([200,201].includes(pm.response.code) && res.content && res.content.id) {",
+									"  pm.sendRequest({url: pm.environment.get(\"baseUrl\") + \"/api/dat-phong/\" + res.content.id, method: \"DELETE\",",
+									"    header: {TokenCybersoft: pm.environment.get(\"tokenCybersoft\"), token: pm.environment.get(\"token\")}});",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong"
+							]
+						},
+						"description": "**BOOK_05** – One room cannot be booked twice for the same nights.\n\nExpected: 400 Bad Request. Booking is not created (no double booking).",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maPhong\": {{roomId}},\n  \"ngayDen\": \"{{checkIn}}\",\n  \"ngayDi\": \"{{checkOut}}\",\n  \"soLuongKhach\": 1,\n  \"maNguoiDung\": {{userId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_06 - Book with more guests than the room allows",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.set(\"tooManyGuests\", Number(pm.environment.get(\"roomMaxGuests\")) + 1);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+									"const res = pm.response.json();",
+									"// Clean up: if the API wrongly created a booking, delete it so test data does not pile up",
+									"if ([200,201].includes(pm.response.code) && res.content && res.content.id) {",
+									"  pm.sendRequest({url: pm.environment.get(\"baseUrl\") + \"/api/dat-phong/\" + res.content.id, method: \"DELETE\",",
+									"    header: {TokenCybersoft: pm.environment.get(\"tokenCybersoft\"), token: pm.environment.get(\"token\")}});",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong"
+							]
+						},
+						"description": "**BOOK_06** – Guests cannot exceed the room limit.\n\nExpected: 400 Bad Request. Booking is not created.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maPhong\": {{roomId}},\n  \"ngayDen\": \"{{checkIn}}\",\n  \"ngayDi\": \"{{checkOut}}\",\n  \"soLuongKhach\": {{tooManyGuests}},\n  \"maNguoiDung\": {{userId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_07 - Update the number of guests of a booking",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Guests are updated to 2\", () => pm.expect(res.content.soLuongKhach).to.eql(2));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong",
+								"{{bookingId}}"
+							]
+						},
+						"description": "**BOOK_07** – A booking can be changed.\n\nExpected: 200 OK. content.soLuongKhach = 2.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": {{bookingId}},\n  \"maPhong\": {{roomId}},\n  \"ngayDen\": \"{{checkIn}}\",\n  \"ngayDi\": \"{{checkOut}}\",\n  \"soLuongKhach\": 2,\n  \"maNguoiDung\": {{userId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "BOOK_08 - Cancel (delete) a booking",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Booking cannot be found after delete\", (done) => {",
+									"  pm.sendRequest({url: pm.environment.get(\"baseUrl\") + \"/api/dat-phong/\" + pm.environment.get(\"bookingId\"), method: \"GET\",",
+									"    header: {TokenCybersoft: pm.environment.get(\"tokenCybersoft\")}}, (err, r) => { pm.expect(r.code).to.eql(404); done(); });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/dat-phong/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"dat-phong",
+								"{{bookingId}}"
+							]
+						},
+						"description": "**BOOK_08** – Cancel booking; also cleans up test data.\n\nExpected: 200 OK. A later GET of the same ID returns 404."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "06_Review",
+			"item": [
+				{
+					"name": "REV_01 - Post a review with valid content and 5 stars",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.set(\"today\", new Date().toISOString().slice(0, 10) + \"T00:00:00\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+									"const res = pm.response.json();",
+									"pm.test(\"Review is saved with the same content and stars\", () => {",
+									"  pm.expect(res.content.maPhong).to.eql(Number(pm.environment.get(\"roomId\")));",
+									"  pm.expect(res.content.saoBinhLuan).to.eql(5);",
+									"  pm.expect(res.content.noiDung).to.include(\"QA API review\");",
+									"});",
+									"pm.environment.set(\"reviewId\", res.content.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/binh-luan",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"binh-luan"
+							]
+						},
+						"description": "**REV_01** – Happy path: a user reviews a room.\n\nExpected: 201 Created. Saved room, content and stars match the request.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maPhong\": {{roomId}},\n  \"maNguoiBinhLuan\": {{userId}},\n  \"ngayBinhLuan\": \"{{today}}\",\n  \"noiDung\": \"QA API review {{$timestamp}}\",\n  \"saoBinhLuan\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "REV_02 - Get reviews of a room",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"List contains the new review\", () => {",
+									"  pm.expect(res.content.map(r => r.noiDung).join(\"|\")).to.include(\"QA API review\");",
+									"});",
+									"// Note: a USER account cannot delete reviews (403), so test reviews stay on the room."
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/binh-luan/lay-binh-luan-theo-phong/{{roomId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"binh-luan",
+								"lay-binh-luan-theo-phong",
+								"{{roomId}}"
+							]
+						},
+						"description": "**REV_02** – Room detail page shows reviews.\n\nExpected: 200 OK. The review from REV_01 is in the list."
+					},
+					"response": []
+				},
+				{
+					"name": "REV_03 - Post a review with 0 stars",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/binh-luan",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"binh-luan"
+							]
+						},
+						"description": "**REV_03** – Stars must be between 1 and 5.\n\nExpected: 400 Bad Request. Review is not saved.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maPhong\": {{roomId}},\n  \"maNguoiBinhLuan\": {{userId}},\n  \"ngayBinhLuan\": \"{{today}}\",\n  \"noiDung\": \"QA API zero star\",\n  \"saoBinhLuan\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "07_User_profile",
+			"item": [
+				{
+					"name": "USER_01 - Get the profile of the signed-in user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Profile email is the registered email\", () => pm.expect(res.content.email).to.eql(pm.environment.get(\"userEmail\")));",
+									"pm.test(\"Password is not returned in plain text\", () => pm.expect(res.content.password || \"\").to.not.eql(pm.environment.get(\"defaultPassword\")));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/users/{{userId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"{{userId}}"
+							]
+						},
+						"description": "**USER_01** – Profile page loads user data.\n\nExpected: 200 OK. email = registered email; the password is not shown in plain text."
+					},
+					"response": []
+				},
+				{
+					"name": "USER_02 - Update name and phone in the profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+									"const res = pm.response.json();",
+									"pm.test(\"Name and phone are updated\", () => {",
+									"  pm.expect(res.content.name).to.eql(pm.environment.get(\"userName\") + \" Updated\");",
+									"  pm.expect(res.content.phone).to.eql(\"0911222333\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "token",
+								"value": "{{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/users/{{userId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"{{userId}}"
+							]
+						},
+						"description": "**USER_02** – Edit profile.\n\nExpected: 200 OK. Response shows the new name and phone.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": {{userId}},\n  \"name\": \"{{userName}} Updated\",\n  \"email\": \"{{userEmail}}\",\n  \"phone\": \"0911222333\",\n  \"birthday\": \"{{userBirthday}}\",\n  \"gender\": {{userGender}},\n  \"role\": \"USER\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "USER_03 - Get a user that does not exist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "TokenCybersoft",
+								"value": "{{tokenCybersoft}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/users/999999999",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"999999999"
+							]
+						},
+						"description": "**USER_03** – Unknown user ID returns 404.\n\nExpected: 404 Not Found."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

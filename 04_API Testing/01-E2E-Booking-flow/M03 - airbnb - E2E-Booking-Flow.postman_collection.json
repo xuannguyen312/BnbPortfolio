@@ -1,0 +1,857 @@
+{
+  "info": {
+    "_postman_id": "4eec9a1b-8bd3-4ad7-8fc4-8a41ec51211d",
+    "name": "M03 - airbnb - E2E-01_Booking",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "50032299",
+    "_collection_link": "https://go.postman.co/collection/50032299-4eec9a1b-8bd3-4ad7-8fc4-8a41ec51211d?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1_Register",
+      "item": [
+        {
+          "name": "Register valid user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//lay dynamic value cua postman $guid --> gan cho user unique\r",
+                  "let user = pm.variables.replaceIn('{{$guid}}');\r",
+                  "console.log(\"user: \" + user);\r",
+                  "\r",
+                  "//set environment variable de cho cac request sau co the su dung duoc\r",
+                  "pm.environment.set(\"registerUser\", user);\r",
+                  "\r",
+                  "// generate phone from dynamic variable cua postman\r",
+                  "let phone = pm.variables.replaceIn('{{$randomPhoneNumber}}');\r",
+                  "pm.environment.set(\"phone\", phone);\r",
+                  "console.log(\"phone: \" + phone);\r",
+                  "\r",
+                  "// random birthdate\r",
+                  "// Random năm từ 1970 - 2010\r",
+                  "const year = Math.floor(Math.random() * (2010 - 1970 + 1)) + 1970;\r",
+                  "\r",
+                  "// Random tháng (0-11 vì JS Date dùng index từ 0)\r",
+                  "const month = Math.floor(Math.random() * 12);\r",
+                  "\r",
+                  "// Random ngày (1-28 để tránh lỗi tháng)\r",
+                  "const day = Math.floor(Math.random() * 28) + 1;\r",
+                  "\r",
+                  "// Tạo date\r",
+                  "const randomDate = new Date(Date.UTC(year, month, day));\r",
+                  "\r",
+                  "// Convert sang ISO string\r",
+                  "const birthdate = randomDate.toISOString();\r",
+                  "\r",
+                  "// Lưu vào biến Postman\r",
+                  "pm.environment.set(\"birthdate\", birthdate);\r",
+                  "\r",
+                  "// Log ra để kiểm tra\r",
+                  "console.log(\"birthdate: \" + birthdate);\r",
+                  "\r",
+                  "// Random gender\r",
+                  "let gender = pm.variables.replaceIn('{{$randomBoolean}}');\r",
+                  "pm.environment.set(\"gender\", gender);\r",
+                  "console.log(\"gender: \" + gender);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"All fields created correctly\", function () {\r",
+                  "    let jsonData = pm.response.json();\r",
+                  "    let contentData = jsonData.content;\r",
+                  "\r",
+                  "    //verify name created correctly\r",
+                  "    let recordedName = contentData.name;\r",
+                  "    let expectedName = pm.environment.get(\"registerUser\");\r",
+                  "    pm.expect(recordedName).to.eql(expectedName);\r",
+                  "\r",
+                  "    //verify email created correctly\r",
+                  "    let recordedEmail = contentData.email;\r",
+                  "    let expectedEmail = pm.environment.get(\"registerUser\") + \"@example.com\";\r",
+                  "    pm.expect(recordedEmail).to.eql(expectedEmail);\r",
+                  "\r",
+                  "    //verify phone created correctly\r",
+                  "    let recordedPhone = contentData.phone;\r",
+                  "    let expectedPhone = pm.environment.get(\"phone\");\r",
+                  "    pm.expect(recordedPhone).to.eql(expectedPhone);\r",
+                  "\r",
+                  "    //verify birthdate created correctly\r",
+                  "    let recordedBirthdate = contentData.birthday;\r",
+                  "    let expectedBirthdate = pm.environment.get(\"birthdate\");\r",
+                  "    pm.expect(recordedBirthdate).to.eql(expectedBirthdate);\r",
+                  "\r",
+                  "    //verify gender created correctly\r",
+                  "    let recordedGender = String(contentData.gender);\r",
+                  "    console.log(\"recordedGender = \" + recordedGender);\r",
+                  "    let expectedGender = pm.environment.get(\"gender\");\r",
+                  "    console.log(\"expectedGender = \" + expectedGender);\r",
+                  "    pm.expect(recordedGender).to.eql(expectedGender);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Role is USER\", function () {\r",
+                  "    let jsonData = pm.response.json();\r",
+                  "    let contentData = jsonData.content;\r",
+                  "    let recordedRole = contentData.role;\r",
+                  "    pm.expect(recordedRole).to.eql(\"USER\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Schema Validation\", function () {\r",
+                  "    let jsonData = pm.response.json();\r",
+                  "    const schemaObj = {\r",
+                  "        \"$ref\": \"#/definitions/Welcome\",\r",
+                  "        \"definitions\": {\r",
+                  "            \"Welcome\": {\r",
+                  "                \"type\": \"object\",\r",
+                  "                \"additionalProperties\": false,\r",
+                  "                \"properties\": {\r",
+                  "                    \"statusCode\": {\r",
+                  "                        \"type\": \"integer\"\r",
+                  "                    },\r",
+                  "                    \"content\": {\r",
+                  "                        \"$ref\": \"#/definitions/Content\"\r",
+                  "                    },\r",
+                  "                    \"dateTime\": {\r",
+                  "                        \"type\": \"string\",\r",
+                  "                        \"format\": \"date-time\"\r",
+                  "                    }\r",
+                  "                },\r",
+                  "                \"required\": [\r",
+                  "                    \"content\",\r",
+                  "                    \"dateTime\",\r",
+                  "                    \"statusCode\"\r",
+                  "                ],\r",
+                  "                \"title\": \"Welcome\"\r",
+                  "            },\r",
+                  "            \"Content\": {\r",
+                  "                \"type\": \"object\",\r",
+                  "                \"additionalProperties\": false,\r",
+                  "                \"properties\": {\r",
+                  "                    \"id\": {\r",
+                  "                        \"type\": \"integer\"\r",
+                  "                    },\r",
+                  "                    \"name\": {\r",
+                  "                        \"type\": \"string\"\r",
+                  "                    },\r",
+                  "                    \"email\": {\r",
+                  "                        \"type\": \"string\"\r",
+                  "                    },\r",
+                  "                    \"password\": {\r",
+                  "                        \"type\": \"string\"\r",
+                  "                    },\r",
+                  "                    \"phone\": {\r",
+                  "                        \"type\": \"string\"\r",
+                  "                    },\r",
+                  "                    \"birthday\": {\r",
+                  "                        \"type\": \"string\",\r",
+                  "                        \"format\": \"date-time\"\r",
+                  "                    },\r",
+                  "                    \"avatar\": {\r",
+                  "                        \"type\": \"null\"\r",
+                  "                    },\r",
+                  "                    \"gender\": {\r",
+                  "                        \"type\": \"boolean\"\r",
+                  "                    },\r",
+                  "                    \"role\": {\r",
+                  "                        \"type\": \"string\"\r",
+                  "                    }\r",
+                  "                },\r",
+                  "                \"required\": [\r",
+                  "                    \"avatar\",\r",
+                  "                    \"birthday\",\r",
+                  "                    \"email\",\r",
+                  "                    \"gender\",\r",
+                  "                    \"id\",\r",
+                  "                    \"name\",\r",
+                  "                    \"password\",\r",
+                  "                    \"phone\",\r",
+                  "                    \"role\"\r",
+                  "                ],\r",
+                  "                \"title\": \"Content\"\r",
+                  "            }\r",
+                  "        }\r",
+                  "    };\r",
+                  "\r",
+                  "    pm.expect(jsonData).to.be.jsonSchema(schemaObj);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en,en-US;q=0.9,vi;q=0.8"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer null"
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache"
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://demo5.cybersoft.edu.vn"
+              },
+              {
+                "key": "Pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "Referer",
+                "value": "https://demo5.cybersoft.edu.vn/"
+              },
+              {
+                "key": "Sec-Fetch-Dest",
+                "value": "empty"
+              },
+              {
+                "key": "Sec-Fetch-Mode",
+                "value": "cors"
+              },
+              {
+                "key": "Sec-Fetch-Site",
+                "value": "same-site"
+              },
+              {
+                "key": "TokenCybersoft",
+                "value": "{{tokenCybersoft}}"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Chromium\";v=\"146\", \"Not-A.Brand\";v=\"24\", \"Google Chrome\";v=\"146\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"{{registerUser}}\",\r\n    \"email\": \"{{registerUser}}@example.com\",\r\n    \"password\": \"{{defaultPassword}}\",\r\n    \"phone\": \"{{phone}}\",\r\n    \"birthday\": \"{{birthdate}}\",\r\n    \"gender\": {{gender}}\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "Generated from cURL: curl 'https://airbnbnew.cybersoft.edu.vn/api/auth/signup' \\\r\n  -H 'Accept: application/json, text/plain, */*' \\\r\n  -H 'Accept-Language: en,en-US;q=0.9,vi;q=0.8' \\\r\n  -H 'Authorization: Bearer null' \\\r\n  -H 'Cache-Control: no-cache' \\\r\n  -H 'Connection: keep-alive' \\\r\n  -H 'Content-Type: application/json' \\\r\n  -H 'Origin: https://demo5.cybersoft.edu.vn' \\\r\n  -H 'Pragma: no-cache' \\\r\n  -H 'Referer: https://demo5.cybersoft.edu.vn/' \\\r\n  -H 'Sec-Fetch-Dest: empty' \\\r\n  -H 'Sec-Fetch-Mode: cors' \\\r\n  -H 'Sec-Fetch-Site: same-site' \\\r\n  -H 'TokenCybersoft: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5Mb3AiOiJNTE9wcy9DbG91ZCBDeWJlclNvZnQiLCJIZXRIYW5TdHJpbmciOiIwNC8xMC8yMDM0IiwiSGV0SGFuVGltZSI6IjIwNDM1MzI4MDAwMDAiLCJuYmYiOjE3MTQ3NTkyMDAsImV4cCI6MjA0MzY4NDAwMH0.oBi62xOr5Ikoz8mXXdV2bknwAn-DF1BL00BfmqqsxF0' \\\r\n  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36' \\\r\n  -H 'sec-ch-ua: \"Chromium\";v=\"146\", \"Not-A.Brand\";v=\"24\", \"Google Chrome\";v=\"146\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  --data-raw '{\"name\":\"user_202504072026\",\"email\":\"user_202504072026@example.com\",\"password\":\"123456\",\"phone\":\"0901234567\",\"birthday\":\"2000-04-06T17:00:00.000Z\",\"gender\":false}'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2_SignIn",
+      "item": [
+        {
+          "name": "Signin Valid user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code !== 200) {\r",
+                  "    pm.execution.setNextRequest(null); // failed response, stop the collection run\r",
+                  "    throw new Error(`Signin failed with status ${pm.response.code}. Stopping collection run.`);\r",
+                  "}\r",
+                  "\r",
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "    let responseBody = pm.response.json();\r",
+                  "    const token = responseBody.content.token;\r",
+                  "    pm.environment.set(\"token\", token);\r",
+                  "    pm.environment.set(\"user_id\", responseBody.content.user.id);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en,en-US;q=0.9,vi;q=0.8"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer null"
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache"
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://demo5.cybersoft.edu.vn"
+              },
+              {
+                "key": "Pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "Referer",
+                "value": "https://demo5.cybersoft.edu.vn/"
+              },
+              {
+                "key": "Sec-Fetch-Dest",
+                "value": "empty"
+              },
+              {
+                "key": "Sec-Fetch-Mode",
+                "value": "cors"
+              },
+              {
+                "key": "Sec-Fetch-Site",
+                "value": "same-site"
+              },
+              {
+                "key": "TokenCybersoft",
+                "value": "{{tokenCybersoft}}"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n\"name\":\"\",\n\"email\":\"{{registerUser}}@example.com\",\n\"password\":\"{{defaultPassword}}\",\n\"phone\":\"\",\n\"birthday\":\"\",\n\"gender\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signin"
+              ]
+            },
+            "description": "Generated from cURL: curl 'https://airbnbnew.cybersoft.edu.vn/api/auth/signin' \\\r\n  -H 'Accept: application/json, text/plain, */*' \\\r\n  -H 'Accept-Language: en,en-US;q=0.9,vi;q=0.8' \\\r\n  -H 'Authorization: Bearer null' \\\r\n  -H 'Cache-Control: no-cache' \\\r\n  -H 'Connection: keep-alive' \\\r\n  -H 'Content-Type: application/json' \\\r\n  -H 'Origin: https://demo5.cybersoft.edu.vn' \\\r\n  -H 'Pragma: no-cache' \\\r\n  -H 'Referer: https://demo5.cybersoft.edu.vn/' \\\r\n  -H 'Sec-Fetch-Dest: empty' \\\r\n  -H 'Sec-Fetch-Mode: cors' \\\r\n  -H 'Sec-Fetch-Site: same-site' \\\r\n  -H 'TokenCybersoft: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5Mb3AiOiJNTE9wcy9DbG91ZCBDeWJlclNvZnQiLCJIZXRIYW5TdHJpbmciOiIwNC8xMC8yMDM0IiwiSGV0SGFuVGltZSI6IjIwNDM1MzI4MDAwMDAiLCJuYmYiOjE3MTQ3NTkyMDAsImV4cCI6MjA0MzY4NDAwMH0.oBi62xOr5Ikoz8mXXdV2bknwAn-DF1BL00BfmqqsxF0' \\\r\n  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  --data-raw '{\"name\":\"\",\"email\":\"test111111@example.com\",\"password\":\"123456\",\"phone\":\"\",\"birthday\":\"\",\"gender\":true}'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3_Get_Location",
+      "item": [
+        {
+          "name": "Get Location",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "    let responseBody = pm.response.json();\r",
+                  "    const arrayLocation = responseBody.content.data;\r",
+                  "    //Get random item from arrayLocation\r",
+                  "    const randomLocation = arrayLocation[Math.floor(Math.random() * arrayLocation.length)];\r",
+                  "    pm.environment.set(\"locationId\", randomLocation.id);\r",
+                  "    pm.environment.set(\"locationName\", randomLocation.tenViTri);\r",
+                  "    pm.environment.set(\"locationCity\", randomLocation.tinhThanh);\r",
+                  "    pm.environment.set(\"locationCountry\", randomLocation.quocGia);\r",
+                  "    pm.environment.set(\"locationImage\", randomLocation.hinhAnh);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en,en-US;q=0.9,vi;q=0.8"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer undefined"
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache"
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive"
+              },
+              {
+                "key": "Origin",
+                "value": "https://demo5.cybersoft.edu.vn"
+              },
+              {
+                "key": "Pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "Referer",
+                "value": "https://demo5.cybersoft.edu.vn/"
+              },
+              {
+                "key": "Sec-Fetch-Dest",
+                "value": "empty"
+              },
+              {
+                "key": "Sec-Fetch-Mode",
+                "value": "cors"
+              },
+              {
+                "key": "Sec-Fetch-Site",
+                "value": "same-site"
+              },
+              {
+                "key": "TokenCybersoft",
+                "value": "{{tokenCybersoft}}"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              },
+              {
+                "key": "token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vi-tri/phan-trang-tim-kiem?pageIndex=1&pageSize=8",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vi-tri",
+                "phan-trang-tim-kiem"
+              ],
+              "query": [
+                {
+                  "key": "pageIndex",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "8"
+                }
+              ]
+            },
+            "description": "Generated from cURL: curl 'https://airbnbnew.cybersoft.edu.vn/api/vi-tri' \\\r\n  -H 'Accept: application/json, text/plain, */*' \\\r\n  -H 'Accept-Language: en,en-US;q=0.9,vi;q=0.8' \\\r\n  -H 'Authorization: Bearer undefined' \\\r\n  -H 'Cache-Control: no-cache' \\\r\n  -H 'Connection: keep-alive' \\\r\n  -H 'Origin: https://demo5.cybersoft.edu.vn' \\\r\n  -H 'Pragma: no-cache' \\\r\n  -H 'Referer: https://demo5.cybersoft.edu.vn/' \\\r\n  -H 'Sec-Fetch-Dest: empty' \\\r\n  -H 'Sec-Fetch-Mode: cors' \\\r\n  -H 'Sec-Fetch-Site: same-site' \\\r\n  -H 'TokenCybersoft: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5Mb3AiOiJNTE9wcy9DbG91ZCBDeWJlclNvZnQiLCJIZXRIYW5TdHJpbmciOiIwNC8xMC8yMDM0IiwiSGV0SGFuVGltZSI6IjIwNDM1MzI4MDAwMDAiLCJuYmYiOjE3MTQ3NTkyMDAsImV4cCI6MjA0MzY4NDAwMH0.oBi62xOr5Ikoz8mXXdV2bknwAn-DF1BL00BfmqqsxF0' \\\r\n  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1NjMxIiwiZW1haWwiOiJ0ZXN0MTExMTExQGV4YW1wbGUuY29tIiwicm9sZSI6IlVTRVIiLCJuYmYiOjE3NzczNzg3NTcsImV4cCI6MTc3Nzk4MzU1N30.aHHrg5hwDJVU9G2uPrfeyBXVOtTHW6jnYkLmGmhbpXY'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4_Get_Room",
+      "item": [
+        {
+          "name": "Get Rooms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "    let responseBody = pm.response.json();\r",
+                  "    const arrayRooms = responseBody.content;\r",
+                  "    //Get random item from arrayLocation\r",
+                  "    const randomRoom = arrayRooms[Math.floor(Math.random() * arrayRooms.length)];\r",
+                  "    //Save randomRoom to environment variable\r",
+                  "    //JSON.stringify chuyen doi object sang chuoi de luu vao bien environment\r",
+                  "    pm.environment.set(\"randomRoom\", JSON.stringify(randomRoom));\r",
+                  "    \r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en,en-US;q=0.9,vi;q=0.8"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer undefined"
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache"
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive"
+              },
+              {
+                "key": "Origin",
+                "value": "https://demo5.cybersoft.edu.vn"
+              },
+              {
+                "key": "Pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "Referer",
+                "value": "https://demo5.cybersoft.edu.vn/"
+              },
+              {
+                "key": "Sec-Fetch-Dest",
+                "value": "empty"
+              },
+              {
+                "key": "Sec-Fetch-Mode",
+                "value": "cors"
+              },
+              {
+                "key": "Sec-Fetch-Site",
+                "value": "same-site"
+              },
+              {
+                "key": "TokenCybersoft",
+                "value": "{{tokenCybersoft}}"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              },
+              {
+                "key": "token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/phong-thue/lay-phong-theo-vi-tri?maViTri={{locationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "phong-thue",
+                "lay-phong-theo-vi-tri"
+              ],
+              "query": [
+                {
+                  "key": "maViTri",
+                  "value": "{{locationId}}"
+                }
+              ]
+            },
+            "description": "Generated from cURL: curl 'https://airbnbnew.cybersoft.edu.vn/api/phong-thue/lay-phong-theo-vi-tri?maViTri=2' \\\r\n  -H 'Accept: application/json, text/plain, */*' \\\r\n  -H 'Accept-Language: en,en-US;q=0.9,vi;q=0.8' \\\r\n  -H 'Authorization: Bearer undefined' \\\r\n  -H 'Cache-Control: no-cache' \\\r\n  -H 'Connection: keep-alive' \\\r\n  -H 'Origin: https://demo5.cybersoft.edu.vn' \\\r\n  -H 'Pragma: no-cache' \\\r\n  -H 'Referer: https://demo5.cybersoft.edu.vn/' \\\r\n  -H 'Sec-Fetch-Dest: empty' \\\r\n  -H 'Sec-Fetch-Mode: cors' \\\r\n  -H 'Sec-Fetch-Site: same-site' \\\r\n  -H 'TokenCybersoft: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5Mb3AiOiJNTE9wcy9DbG91ZCBDeWJlclNvZnQiLCJIZXRIYW5TdHJpbmciOiIwNC8xMC8yMDM0IiwiSGV0SGFuVGltZSI6IjIwNDM1MzI4MDAwMDAiLCJuYmYiOjE3MTQ3NTkyMDAsImV4cCI6MjA0MzY4NDAwMH0.oBi62xOr5Ikoz8mXXdV2bknwAn-DF1BL00BfmqqsxF0' \\\r\n  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1NjMxIiwiZW1haWwiOiJ0ZXN0MTExMTExQGV4YW1wbGUuY29tIiwicm9sZSI6IlVTRVIiLCJuYmYiOjE3NzczNzg3NTcsImV4cCI6MTc3Nzk4MzU1N30.aHHrg5hwDJVU9G2uPrfeyBXVOtTHW6jnYkLmGmhbpXY'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5_Booking_Room",
+      "item": [
+        {
+          "name": "Booking room",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const randomRoom = pm.environment.get(\"randomRoom\"); // type string (chuoi)\r",
+                  "//chuyen doi chuoi sang json object\r",
+                  "const jsonRandomRoom = JSON.parse(randomRoom);\r",
+                  "const roomId = jsonRandomRoom.id;\r",
+                  "\r",
+                  "pm.environment.set(\"roomId\", roomId); \r",
+                  "\r",
+                  "const now = new Date();\r",
+                  "\r",
+                  "// Random start date: from now to any future time within 3 months\r",
+                  "const maxFutureMs = 90 * 24 * 60 * 60 * 1000;\r",
+                  "const randomStartOffset = Math.floor(Math.random() * maxFutureMs);\r",
+                  "const startDate = new Date(now.getTime() + randomStartOffset);\r",
+                  "\r",
+                  "// Random end date: start date + random time within 3 months\r",
+                  "const randomEndOffset = Math.floor(Math.random() * maxFutureMs);\r",
+                  "const endDate = new Date(startDate.getTime() + randomEndOffset);\r",
+                  "\r",
+                  "const formattedStartDate = startDate.toISOString().slice(0, 10) + 'T00:00:00';\r",
+                  "const formattedEndDate = endDate.toISOString().slice(0, 10) + 'T00:00:00';\r",
+                  "\r",
+                  "pm.environment.set(\"formattedStartDate\", formattedStartDate);\r",
+                  "pm.environment.set(\"formattedEndDate\", formattedEndDate);\r",
+                  "pm.environment.set(\"startDateBooking\", startDate.toISOString());\r",
+                  "pm.environment.set(\"endDateBooking\", endDate.toISOString());\r",
+                  "\r",
+                  "console.log(\"startDateBooking:\", startDate.toISOString());\r",
+                  "console.log(\"endDateBooking:\", endDate.toISOString());\r",
+                  "\r",
+                  "const maxGuest = jsonRandomRoom.khach;\r",
+                  "console.log(\"maxGuest:\", maxGuest);\r",
+                  "const randomGuest = Math.floor(Math.random() * maxGuest) + 1;\r",
+                  "pm.environment.set(\"randomGuest\", randomGuest);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "    let responseBody = pm.response.json();\r",
+                  "    \r",
+                  "    const bookingId = responseBody.content.id;\r",
+                  "    pm.environment.set(\"bookingId\", bookingId);\r",
+                  "\r",
+                  "    pm.expect(responseBody.message).to.eql(\"Thêm mới thành công!\");\r",
+                  "    pm.expect(responseBody.statusCode).to.eql(201);\r",
+                  "\r",
+                  "    const recordedRoomId = responseBody.content.maPhong;\r",
+                  "    const recordedStartDate = responseBody.content.ngayDen;\r",
+                  "    const recordedEndDate = responseBody.content.ngayDi;\r",
+                  "    const recordedGuestCount = responseBody.content.soLuongKhach;\r",
+                  "    const recordedUserId = responseBody.content.maNguoiDung;\r",
+                  "\r",
+                  "    pm.expect(recordedRoomId).to.eql(pm.environment.get(\"roomId\"));\r",
+                  "    pm.expect(recordedStartDate).to.eql(pm.environment.get(\"formattedStartDate\")); // UTC or local ???\r",
+                  "    pm.expect(recordedEndDate).to.eql(pm.environment.get(\"formattedEndDate\")); // UTC or local ???\r",
+                  "    pm.expect(recordedGuestCount).to.eql(pm.environment.get(\"randomGuest\"));\r",
+                  "\r",
+                  "    pm.expect(recordedUserId).to.eql(pm.environment.get(\"user_id\"));\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en,en-US;q=0.9,vi;q=0.8"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer undefined"
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache"
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://demo5.cybersoft.edu.vn"
+              },
+              {
+                "key": "Pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "Referer",
+                "value": "https://demo5.cybersoft.edu.vn/"
+              },
+              {
+                "key": "Sec-Fetch-Dest",
+                "value": "empty"
+              },
+              {
+                "key": "Sec-Fetch-Mode",
+                "value": "cors"
+              },
+              {
+                "key": "Sec-Fetch-Site",
+                "value": "same-site"
+              },
+              {
+                "key": "TokenCybersoft",
+                "value": "{{tokenCybersoft}}"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              },
+              {
+                "key": "token",
+                "value": "{{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"maPhong\": \"{{roomId}}\",\r\n    \"ngayDen\": \"{{startDateBooking}}\",\r\n    \"ngayDi\": \"{{endDateBooking}}\",\r\n    \"soLuongKhach\": {{randomGuest}},\r\n    \"maNguoiDung\": {{user_id}}\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/dat-phong",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dat-phong"
+              ]
+            },
+            "description": "Generated from cURL: curl 'https://airbnbnew.cybersoft.edu.vn/api/dat-phong' \\\r\n  -H 'Accept: application/json, text/plain, */*' \\\r\n  -H 'Accept-Language: en,en-US;q=0.9,vi;q=0.8' \\\r\n  -H 'Authorization: Bearer undefined' \\\r\n  -H 'Cache-Control: no-cache' \\\r\n  -H 'Connection: keep-alive' \\\r\n  -H 'Content-Type: application/json' \\\r\n  -H 'Origin: https://demo5.cybersoft.edu.vn' \\\r\n  -H 'Pragma: no-cache' \\\r\n  -H 'Referer: https://demo5.cybersoft.edu.vn/' \\\r\n  -H 'Sec-Fetch-Dest: empty' \\\r\n  -H 'Sec-Fetch-Mode: cors' \\\r\n  -H 'Sec-Fetch-Site: same-site' \\\r\n  -H 'TokenCybersoft: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5Mb3AiOiJNTE9wcy9DbG91ZCBDeWJlclNvZnQiLCJIZXRIYW5TdHJpbmciOiIwNC8xMC8yMDM0IiwiSGV0SGFuVGltZSI6IjIwNDM1MzI4MDAwMDAiLCJuYmYiOjE3MTQ3NTkyMDAsImV4cCI6MjA0MzY4NDAwMH0.oBi62xOr5Ikoz8mXXdV2bknwAn-DF1BL00BfmqqsxF0' \\\r\n  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"147\", \"Not.A/Brand\";v=\"8\", \"Chromium\";v=\"147\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1NjMxIiwiZW1haWwiOiJ0ZXN0MTExMTExQGV4YW1wbGUuY29tIiwicm9sZSI6IlVTRVIiLCJuYmYiOjE3NzczNzg3NTcsImV4cCI6MTc3Nzk4MzU1N30.aHHrg5hwDJVU9G2uPrfeyBXVOtTHW6jnYkLmGmhbpXY' \\\r\n  --data-raw '{\"maPhong\":\"5\",\"ngayDen\":\"2026-04-29T13:10:47.391Z\",\"ngayDi\":\"2026-05-06T13:10:47.391Z\",\"soLuongKhach\":2,\"maNguoiDung\":65631}'"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
